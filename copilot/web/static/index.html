@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creator Copilot 工作台</title>
+  <link rel="stylesheet" href="__BASE__static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="__BASE__#/overview">Creator Copilot</a>
+    <nav id="nav"></nav>
+    <div class="spacer"></div>
+    <div id="ws" class="muted small"></div>
+  </header>
+  <main id="view"><div class="empty">加载中…</div></main>
+  <div id="toast"></div>
+  <script>
+    window.BASE = "__BASE__";
+    window.TOKEN_REQUIRED = __TOKEN_REQUIRED__;
+  </script>
+  <script src="__BASE__static/app.js"></script>
+</body>
+</html>
