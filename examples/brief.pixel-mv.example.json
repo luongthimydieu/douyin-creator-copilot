@@ -1,0 +1,147 @@
+{
+  "format": "pixel_mv",
+  "title": "讨厌红楼梦 像素重制版",
+  "series": "像素重制",
+  "hook": "把 2005 年的 MV 塞进一台 16-bit 游戏机",
+  "thesis": "用 16-bit 像素重画 2005 年的那支 MV，让一首歌变成一台老游戏机。",
+  "audience": "25-40岁，听华语 R&B 长大、对 2000 年代怀旧内容有共鸣的用户",
+  "song": {
+    "title": "讨厌红楼梦",
+    "artist": "陶喆",
+    "album": "太平盛世",
+    "year": "2005",
+    "duration_sec": 268
+  },
+  "original_mv": {
+    "name": "讨厌红楼梦 MV",
+    "year": "2005",
+    "director": "",
+    "url": "https://example.com/original-mv"
+  },
+  "music_source": "抖音站内曲库",
+  "rights_note": "粉丝二创致敬，像素角色为原创设计；音乐版权归原权利人所有。",
+  "pixel_style": {
+    "era": "16-bit SNES",
+    "palette": "怀旧暖色、低饱和；夜景偏蓝紫霓虹",
+    "canvas": "低分辨率生成后最近邻放大到 1080×1920",
+    "post": "像素网格对齐 + 轻微 CRT 扫描线；不要双线性模糊"
+  },
+  "emotional_arc": {
+    "start": "",
+    "turn": "",
+    "end": ""
+  },
+  "characters": [
+    {
+      "name": "主角",
+      "look": "短发、皮衣、90 年代造型的原创像素青年，主角形象贯穿全片",
+      "role": "叙事者"
+    },
+    {
+      "name": "她",
+      "look": "长卷发、红色长裙的原创像素女子，仅以背影和侧脸出现",
+      "role": "情感对象"
+    }
+  ],
+  "beats": [
+    {
+      "name": "前奏",
+      "ratio": 0.06,
+      "goal": "定调：像素标题卡 + 第一个记忆点画面"
+    },
+    {
+      "name": "主歌A",
+      "ratio": 0.22,
+      "goal": "叙事铺垫：原 MV 标志性场景 1-3"
+    },
+    {
+      "name": "副歌1",
+      "ratio": 0.2,
+      "goal": "视觉高潮：主角 + 核心意象"
+    },
+    {
+      "name": "间奏",
+      "ratio": 0.08,
+      "goal": "转场：空镜 / 像素 UI / 场景切换"
+    },
+    {
+      "name": "主歌B",
+      "ratio": 0.18,
+      "goal": "推进：新场景或角色关系变化"
+    },
+    {
+      "name": "副歌2",
+      "ratio": 0.16,
+      "goal": "再现 + 变奏"
+    },
+    {
+      "name": "尾声",
+      "ratio": 0.1,
+      "goal": "收束：定格 + 歌名/致意卡"
+    }
+  ],
+  "scenes": [
+    {
+      "name": "雨夜街头",
+      "visual": "霓虹招牌、湿地反光、便利店门口",
+      "character": "主角"
+    },
+    {
+      "name": "老式录音室",
+      "visual": "调音台、磁带机、暖色台灯",
+      "character": "主角、她"
+    },
+    {
+      "name": "天台",
+      "visual": "城市夜景俯瞰、晾衣绳、月光",
+      "character": "主角"
+    }
+  ],
+  "style": "16-bit 像素风（SNES 时代），有限色盘、抖动渐变、硬边像素、无抗锯齿；角色为原创像素形象，不参考真人肖像",
+  "aspect_ratio": "9:16",
+  "tags": [
+    "怀旧"
+  ],
+  "cover_text": "2005 年的 MV 变成了游戏",
+  "summary": "把《讨厌红楼梦》的 MV 用 16-bit 像素重画了一遍。",
+  "sources": [
+    "https://example.com/original-mv"
+  ],
+  "shots": [
+    {
+      "beat": "前奏",
+      "duration_sec": 3,
+      "description": "[原MV 0:00-0:03] 像素标题卡：霓虹字体逐字点亮，雨丝落下"
+    },
+    {
+      "beat": "前奏",
+      "duration_sec": 3,
+      "description": "[原MV 0:03-0:06] 雨夜街头全景，主角撑伞从画面右侧走入"
+    },
+    {
+      "beat": "主歌A",
+      "duration_sec": 4,
+      "description": "[原MV 0:06-0:12] 便利店门口，主角收伞、抖水，霓虹倒影"
+    },
+    {
+      "beat": "主歌A",
+      "duration_sec": 4,
+      "description": "[原MV 0:12-0:18] 老式录音室，手指按下磁带机播放键，暖色台灯"
+    },
+    {
+      "beat": "主歌A",
+      "duration_sec": 4,
+      "description": "[原MV 0:18-0:24] 录音室主视角，主角对着麦克风唱歌，暖色台灯，磁带转动"
+    },
+    {
+      "beat": "副歌1",
+      "duration_sec": 4,
+      "description": "[原MV 0:24-0:30] 天台夜景，主角张开双臂，城市灯火闪烁"
+    },
+    {
+      "beat": "副歌1",
+      "duration_sec": 4,
+      "description": "[原MV 0:30-0:36] 她红裙背影在走廊尽头回眸，侧脸，长发飘动"
+    }
+  ]
+}
