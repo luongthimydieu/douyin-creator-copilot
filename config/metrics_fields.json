@@ -1,0 +1,56 @@
+{
+  "note": "创作者中心 / B站后台导出 CSV 的列名别名。匹配时忽略大小写、空格、下划线和常见标点。key 是系统字段名，value 是可能的表头。少了就往对应数组里加。",
+  "platforms": {
+    "douyin": {
+      "hints": ["抖音", "douyin", "creator.douyin"],
+      "aliases": {
+        "episode_slug": ["episode_slug", "剧集slug", "slug", "slug"],
+        "title": ["作品标题", "标题", "作品名称", "视频标题", "title"],
+        "published_at": ["发布时间", "发布日期", "published_at"],
+        "captured_at": ["统计时间", "抓取时间", "数据时间", "导出时间", "captured_at"],
+        "views": ["播放量", "播放数", "播放", "播放次数", "views"],
+        "likes": ["点赞量", "点赞数", "点赞", "获赞数", "likes"],
+        "comments": ["评论量", "评论数", "评论", "comments"],
+        "shares": ["分享量", "分享数", "分享", "转发量", "转发数", "转发", "shares"],
+        "favorites": ["收藏量", "收藏数", "收藏", "favorites"],
+        "followers_delta": ["新增粉丝", "涨粉", "粉丝增量", "净增粉丝", "followers_delta"],
+        "avg_watch_sec": ["平均播放时长", "平均观看时长", "平均播放时长(秒)", "avg_watch_sec"],
+        "completion_rate": ["完播率", "完成率", "completion_rate"],
+        "traffic_search": ["搜索流量", "搜索播放", "搜索来源", "来自搜索", "traffic_search"],
+        "traffic_recommend": ["推荐流量", "推荐播放", "推荐页流量", "来自推荐", "traffic_recommend"],
+        "hours_since_publish": ["发布后小时", "发布后时长(小时)", "hours_since_publish"]
+      }
+    },
+    "bilibili": {
+      "hints": ["bilibili", "b站", "哔哩", "member.bilibili", "稿件"],
+      "aliases": {
+        "episode_slug": ["episode_slug", "剧集slug", "slug", "avid"],
+        "title": ["标题", "稿件标题", "作品标题", "视频标题", "title", "name"],
+        "published_at": ["发布时间", "投稿时间", "发布日期", "published_at"],
+        "captured_at": ["统计时间", "抓取时间", "数据时间", "导出时间", "captured_at"],
+        "views": ["播放量", "播放数", "播放", "views", "view"],
+        "likes": ["点赞", "点赞数", "点赞量", "likes", "like"],
+        "comments": ["评论", "评论数", "评论量", "comments", "reply"],
+        "shares": ["分享", "分享数", "分享量", "转发", "shares", "share"],
+        "favorites": ["收藏", "收藏数", "收藏量", "favorites", "favorite"],
+        "followers_delta": ["新增粉丝", "涨粉", "粉丝增量", "followers_delta", "follow"],
+        "avg_watch_sec": ["平均观看时长", "平均播放时长", "avg_watch_sec", "duration_avg"],
+        "completion_rate": ["完播率", "完成率", "completion_rate", "finish"],
+        "traffic_search": ["搜索流量", "搜索播放", "搜索", "traffic_search", "search"],
+        "traffic_recommend": ["推荐流量", "推荐播放", "推荐页流量", "首页推荐", "traffic_recommend", "recommend", "feed"],
+        "hours_since_publish": ["发布后小时", "hours_since_publish"]
+      }
+    }
+  },
+  "comments": {
+    "aliases": {
+      "platform": ["platform", "平台"],
+      "episode_slug": ["episode_slug", "剧集slug", "slug"],
+      "title": ["作品标题", "标题", "稿件标题", "title"],
+      "author": ["评论者", "用户名", "作者", "昵称", "author", "user_name", "uname"],
+      "text": ["评论内容", "评论", "内容", "text", "content", "message"],
+      "likes": ["点赞数", "点赞", "点赞量", "likes", "like"],
+      "created_at": ["评论时间", "时间", "创建时间", "created_at", "ctime", "time"]
+    }
+  }
+}

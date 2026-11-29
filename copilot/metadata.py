@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .formats import AIGC_NOTE, DEFAULT_FORMAT, get_format
 from .platforms import PLATFORMS
 
 
@@ -21,38 +22,40 @@ def _unique(items: list[str]) -> list[str]:
     return out
 
 
+def _text(value) -> str:
+    return str(value or "").strip()
+
+
 def build(account: dict, episode: dict, brief: dict) -> dict:
-    title = str(episode.get("title", "")).strip()
-    hook = str(episode.get("hook") or brief.get("hook") or "").strip()
-    series = str(episode.get("series") or brief.get("series") or account.get("name", "")).strip()
-    summary = str(brief.get("summary") or brief.get("thesis") or "").strip()
-    sources = [str(source).strip() for source in brief.get("sources", []) if str(source).strip()]
-    base_tags = [str(tag).strip() for tag in brief.get("tags", []) if str(tag).strip()]
-    cover = str(brief.get("cover_text") or title).strip()
-
-    aigc = "本视频画面由 AI 生成，已按平台要求标识；史料与引用见简介。"
-    fact_note = "参考资料：" + "；".join(sources) if sources else ""
-    description = "\n".join(part for part in (summary, aigc, fact_note) if part)
-
+    fmt_key = episode.get("format") or brief.get("format") or DEFAULT_FORMAT
+    fmt = get_format(fmt_key)
     douyin_cfg = PLATFORMS["douyin"]
     bilibili_cfg = PLATFORMS["bilibili"]
 
-    douyin_title = _clip(f"{hook}｜{title}" if hook else title, douyin_cfg["max_title"])
-    bili_title = _clip(
-        f"【{series}】{title}｜{hook}" if hook else f"【{series}】{title}",
-        bilibili_cfg["max_title"],
+    title = _text(episode.get("title"))
+    hook = _text(episode.get("hook") or brief.get("hook"))
+    series = _text(episode.get("series") or brief.get("series") or fmt["default_series"])
+    base_tags = [_text(tag) for tag in brief.get("tags", []) if _text(tag)]
+    summary = _text(brief.get("summary") or brief.get("thesis"))
+    cover = _text(brief.get("cover_text") or title)
+
+    douyin_title, bili_title = fmt["titles"]({"title": title, "hook": hook, "series": series, "brief": brief})
+    extra_tags = fmt["extra_tags"](brief)
+    douyin_tags = _unique([f"#{tag}" for tag in extra_tags + fmt["douyin_tags"] + base_tags])[: douyin_cfg["max_tags"]]
+    bili_tags = _unique(extra_tags + fmt["bilibili_tags"] + base_tags)[: bilibili_cfg["max_tags"]]
+
+    description = "\n".join(
+        part
+        for part in (summary, f"{AIGC_NOTE}；{fmt['aigc_note']}".rstrip("；"), *fmt["description_lines"](brief, fmt))
+        if part
     )
 
-    douyin_tags = _unique(
-        [f"#{tag}" for tag in base_tags + ["历史", "历史故事", "人文", "AI创作浪潮计划"]]
-    )[: douyin_cfg["max_tags"]]
-    bili_tags = _unique(base_tags + ["历史", "人文", "历史故事", "AI生成", "故事"])[: bilibili_cfg["max_tags"]]
-
     return {
+        "format": fmt_key,
         "douyin": {
             "platform": "douyin",
             "label": douyin_cfg["label"],
-            "title": douyin_title,
+            "title": _clip(douyin_title, douyin_cfg["max_title"]),
             "cover_text": _clip(cover, 12),
             "tags": douyin_tags,
             "description": description,
@@ -62,12 +65,12 @@ def build(account: dict, episode: dict, brief: dict) -> dict:
         "bilibili": {
             "platform": "bilibili",
             "label": bilibili_cfg["label"],
-            "title": bili_title,
+            "title": _clip(bili_title, bilibili_cfg["max_title"]),
             "cover_text": _clip(cover, 16),
             "tags": bili_tags,
             "description": description,
             "aspect_ratio": bilibili_cfg["aspect"],
-            "partition": bilibili_cfg["partition"],
+            "partition": fmt["bilibili_partition"],
         },
     }
 
