@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .base import GenRequest, GenStatus, GenTask, Provider
+from .base import GenRequest, GenStatus, GenTask, Provider, ProviderError
 from .http import request
 
 
@@ -30,10 +30,11 @@ class SeedanceProvider(Provider):
         }
         if req.seed is not None:
             body["seed"] = int(req.seed)
-        data = request("POST", f"{self.base_url}/contents/generations/tasks", self._headers(), body)
+        # creates: this request makes a task that is billed, so it is never sent twice.
+        data = request("POST", f"{self.base_url}/contents/generations/tasks", self._headers(), body, creates=True)
         task_id = data.get("id")
         if not task_id:
-            raise RuntimeError(f"seedance: no task id in response: {data}")
+            raise ProviderError(f"seedance: no task id in response: {data}")
         return GenTask(task_id=task_id, provider=self.key, model_id=model_id, raw=data)
 
     def poll(self, task: GenTask) -> GenStatus:

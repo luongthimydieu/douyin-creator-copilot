@@ -13,7 +13,7 @@ from .comments import summary as comment_summary
 from .cost import estimate, format_estimate
 from .db import db, init_db
 from .formats import FORMATS, default_format, get_format, validate_brief
-from .generate import format_plan, load_manifest, parse_shots
+from .generate import GenerationBusy, ManifestError, format_plan, load_manifest, manifest_cost, parse_shots
 from .metadata import to_markdown as metadata_markdown
 from .metrics_map import import_mapped, preview as preview_mapping, read_csv
 from .providers import PROVIDERS, ProviderError, create as create_provider
@@ -202,8 +202,20 @@ def cmd_generate(args) -> None:
         f"\n提交 {summary['submitted']} | 恢复 {summary['resumed']} | 完成 {summary['generated']} | "
         f"失败 {summary['failed']} | 等待中 {summary['pending']} | 跳过 {sum(summary['skipped'].values())}"
     )
-    print(f"本次已生成素材成本 ¥{summary['cost_cny']:.2f}；清单 {summary['manifest']}")
-    if summary["failed"] or summary["pending"]:
+    if summary.get("uncertain"):
+        print(
+            f"结果不明 {summary['uncertain']}：提交后没有收到答复，没有重复提交。"
+            "请到平台后台确认是否已生成；确认没有后，用 --force 重新提交"
+        )
+    if summary.get("download_failed"):
+        print(f"下载失败 {summary['download_failed']}：视频已经生成，再运行一次只会重新下载，不会重新生成")
+    # Two figures on purpose: what produced a file, and what was submitted. The second is the
+    # most the platform could have charged, and the two differ by every failed and retried attempt.
+    print(
+        f"本次已生成素材 ¥{summary['cost_cny']:.2f}；"
+        f"加上失败和重试的提交，这一集共提交 ¥{summary['submitted_cost_cny']:.2f}。清单 {summary['manifest']}"
+    )
+    if summary["uncertain"] or summary["download_failed"] or summary["failed"] or summary["pending"]:
         raise SystemExit(1)
 
 
@@ -215,8 +227,8 @@ def cmd_assets(args) -> None:
         print("no assets; run generate first")
         return
     current_sha = {int(shot["seq"]): sha256_text(str(shot.get("prompt") or "")) for shot in shots}
-    print(f"{'#':>3} {'状态':<10}{'模型':<18}{'分辨率':<7}{'秒':>4}{'成本':>8}  {'版本':>4}  文件 / 备注")
-    total = 0.0
+    cost = manifest_cost(manifest)
+    print(f"{'#':>3} {'状态':<18}{'模型':<18}{'分辨率':<7}{'秒':>4}{'已提交':>8}{'次数':>4}  {'版本':>4}  文件 / 备注")
     for entry in entries:
         seq = int(entry["seq"])
         notes = []
@@ -224,13 +236,17 @@ def cmd_assets(args) -> None:
             notes.append("提示词已修改，当前文件是旧版本")
         if entry.get("error"):
             notes.append(entry["error"])
-        total += float(entry.get("cost_cny") or 0) if entry.get("status") == "generated" else 0.0
+        attempts = len(entry.get("submissions") or [])
         print(
-            f"{seq:>3} {entry.get('status', '-'):<10}{entry.get('model_label') or entry.get('model', '-'):<18}{entry.get('resolution', '-'):<7}"
-            f"{entry.get('generated_sec', 0):>4}{float(entry.get('cost_cny') or 0):>8.2f}  v{entry.get('prompt_version', 0):<3} "
+            f"{seq:>3} {entry.get('status', '-'):<18}{entry.get('model_label') or entry.get('model', '-'):<18}{entry.get('resolution', '-'):<7}"
+            f"{entry.get('generated_sec', 0):>4}{cost['per_shot_cny'].get(str(seq), 0.0):>8.2f}{attempts or '-':>4}  "
+            f"v{entry.get('prompt_version', 0):<3} "
             f"{Path(entry['file']).name if entry.get('file') else '-'}{'  ' + '；'.join(notes) if notes else ''}"
         )
-    print(f"\n已生成素材合计 ¥{total:.2f}；清单 {folder / 'assets.json'}")
+    print(
+        f"\n共提交 ¥{cost['submitted_cny']:.2f}（含失败和重试的提交），其中已生成素材 ¥{cost['generated_cny']:.2f}；"
+        f"清单 {folder / 'assets.json'}"
+    )
 
 
 def cmd_draft(args) -> None:
@@ -717,3 +733,10 @@ def main(argv=None) -> None:
     except ProviderError as exc:
         print(f"生成服务错误: {exc}", file=sys.stderr)
         raise SystemExit(1)
+    except GenerationBusy as exc:
+        # Another run holds this episode. What this run submitted, if anything, is on the disk.
+        print(f"错误: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    except ManifestError as exc:
+        print(f"错误: {exc}", file=sys.stderr)
+        raise SystemExit(2)

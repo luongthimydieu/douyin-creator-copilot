@@ -4,8 +4,9 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
 from .. import config, workflow
@@ -15,6 +16,7 @@ from ..comments import import_comments, summary as comment_summary
 from ..cost import estimate
 from ..db import db
 from ..formats import FORMATS, get_format, validate_brief
+from ..generate import GenerationBusy, ManifestError, manifest_cost
 from ..metrics_map import ALL_FIELDS, aliases_for, field_map, import_mapped, preview
 from ..providers import PROVIDERS, ProviderError, create as create_provider
 from ..providers.http import sha256_text
@@ -23,7 +25,31 @@ from . import llm
 from .export import asset_rows, to_csv
 from .jobs import JobManager
 
-router = APIRouter()
+
+class ErrorTranslatingRoute(APIRoute):
+    """Give the generation errors an HTTP status instead of a 500.
+
+    ``ManifestError`` means the episode's asset manifest cannot be read, so the request
+    cannot be carried out as sent: 400. ``GenerationBusy`` means another run holds the
+    episode's lock: 409, the same thing the command line reports as exit code 2. Without
+    this the workbench showed both as "Internal Server Error".
+    """
+
+    def get_route_handler(self):
+        original = super().get_route_handler()
+
+        async def handler(request: Request):
+            try:
+                return await original(request)
+            except GenerationBusy as exc:
+                raise HTTPException(409, str(exc)) from exc
+            except ManifestError as exc:
+                raise HTTPException(400, str(exc)) from exc
+
+        return handler
+
+
+router = APIRouter(route_class=ErrorTranslatingRoute)
 jobs = JobManager()
 
 
@@ -250,12 +276,20 @@ def overview():
     for ep in episodes:
         folder = config.episode_dir(ep["slug"])
         manifest = workflow.load_manifest(folder / "assets.json", ep["slug"])
-        for entry in manifest.get("shots", {}).values():
-            if entry.get("status") == "generated":
-                cost = float(entry.get("cost_cny") or 0)
-                spent_total += cost
+        # Counted by what was submitted, which is the most the platform could have charged. The
+        # clips that were downloaded are a part of it; failed and retried attempts make up the rest.
+        cost = manifest_cost(manifest)
+        spent_total += cost["submitted_cny"]
+        # A shot is taken as spent when its last submission was made.
+        for item in manifest.get("submissions", []):
+            if str(item.get("at", "")).startswith(month):
+                spent_month += float(item.get("cost_cny") or 0)
+        if not manifest.get("submissions"):
+            # An episode generated before submissions were recorded has no ledger with dates;
+            # its entries are dated by when each clip arrived.
+            for entry in manifest.get("shots", {}).values():
                 if str(entry.get("generated_at", "")).startswith(month):
-                    spent_month += cost
+                    spent_month += float(entry.get("cost_cny") or 0)
         brief = workflow.load_brief(ep["slug"])
         if brief:
             issues = [i for i in validate_brief(brief) if not i.startswith("WARN")]
@@ -368,13 +402,15 @@ def list_episodes():
         manifest = workflow.load_manifest(config.episode_dir(ep["slug"]) / "assets.json", ep["slug"])
         generated = sum(1 for e in manifest.get("shots", {}).values() if e.get("status") == "generated")
         shots = workflow.list_shots(ep["slug"])
+        cost = manifest_cost(manifest)
         out.append(
             {
                 **ep,
                 "format_label": get_format(ep.get("format"))["label"],
                 "shots": len(shots),
                 "generated": generated,
-                "cost_cny": round(sum(float(e.get("cost_cny") or 0) for e in manifest.get("shots", {}).values() if e.get("status") == "generated"), 2),
+                "cost_cny": cost["generated_cny"],
+                "submitted_cost_cny": cost["submitted_cny"],
                 "job": _job_dict(jobs.active_for(ep["slug"])),
             }
         )
@@ -630,20 +666,35 @@ def costs():
     month_total = 0.0
     for ep in workflow.list_episodes():
         manifest = workflow.load_manifest(config.episode_dir(ep["slug"]) / "assets.json", ep["slug"])
-        cost = 0.0
+        cost = manifest_cost(manifest)
         generated = 0
         for entry in manifest.get("shots", {}).values():
             if entry.get("status") == "generated":
-                c = float(entry.get("cost_cny") or 0)
-                cost += c
                 generated += 1
-                label = entry.get("model_label") or entry.get("model") or "-"
-                by_model[label] = round(by_model.get(label, 0.0) + c, 2)
+            label = entry.get("model_label") or entry.get("model") or "-"
+            # Every submission is money the platform could have charged, not only the ones
+            # that produced a clip.
+            shot_cost = cost["per_shot_cny"].get(str(entry.get("seq")), 0.0)
+            by_model[label] = round(by_model.get(label, 0.0) + shot_cost, 2)
+        for item in manifest.get("submissions", []):
+            if str(item.get("at", "")).startswith(month):
+                month_total += float(item.get("cost_cny") or 0)
+        if not manifest.get("submissions"):
+            for entry in manifest.get("shots", {}).values():
                 if str(entry.get("generated_at", "")).startswith(month):
-                    month_total += c
+                    month_total += float(entry.get("cost_cny") or 0)
         est = estimate(float(ep["target_duration_sec"] or 180), "standard", config.pricing())
-        rows.append({"slug": ep["slug"], "title": ep["title"], "generated": generated, "cost_cny": round(cost, 2), "estimate_standard_cny": est["total_cny"]})
-    rows.sort(key=lambda r: -r["cost_cny"])
+        rows.append(
+            {
+                "slug": ep["slug"],
+                "title": ep["title"],
+                "generated": generated,
+                "cost_cny": cost["generated_cny"],
+                "submitted_cost_cny": cost["submitted_cny"],
+                "estimate_standard_cny": est["total_cny"],
+            }
+        )
+    rows.sort(key=lambda r: -r["submitted_cost_cny"])
     return {
         "rows": rows,
         "by_model": sorted([{"model": k, "cost_cny": v} for k, v in by_model.items()], key=lambda r: -r["cost_cny"]),

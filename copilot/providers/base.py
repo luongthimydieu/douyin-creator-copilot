@@ -30,11 +30,18 @@ class GenTask:
     task_id: str
     provider: str
     model_id: str
+    # How the task was created, when the platform has more than one way and the way decides
+    # where the task is asked about later (Kling: "text2video" or "image2video"). It is kept on
+    # the task so that a run can rebuild a task from what it wrote down and still ask correctly.
+    kind: str = ""
     raw: dict = field(default_factory=dict)
 
 
 @dataclass
 class GenStatus:
+    # "running", "succeeded" or "failed". An adapter maps what the platform says onto one of
+    # these three. Only the end states it knows for certain are named; anything else is
+    # "running", and a task that never reaches an end is stopped by the run's timeout.
     state: str
     video_url: str = ""
     error: str = ""

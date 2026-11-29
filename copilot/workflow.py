@@ -176,7 +176,19 @@ def run_generation_job(slug: str, log=print, sleep=None, provider_override: str 
         kwargs["sleep"] = sleep
     summary = run_generation(episode, shots, **kwargs, **options)
     manifest = load_manifest(folder / "assets.json", slug)
-    db_status = {"generated": "generated", "failed": "failed", "submitted": "generating", "running": "generating", "pending": "generating"}
+    # What the database calls each state of the manifest. The two that need the user are kept
+    # apart from "failed", because the video may exist: an uncertain shot may have been made
+    # and billed, and a shot whose download failed was made and is waiting to be fetched.
+    db_status = {
+        "generated": "generated",
+        "failed": "failed",
+        "submitted": "generating",
+        "running": "generating",
+        "pending": "generating",
+        "downloading": "generating",
+        "download_failed": "download_failed",
+        "uncertain": "uncertain",
+    }
     with db() as conn:
         for key, entry in manifest["shots"].items():
             status = db_status.get(entry.get("status", ""))

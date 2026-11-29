@@ -39,7 +39,7 @@
   function card(title, ...kids) { const c = h("div", { class: "card" }); if (title) c.append(h("h2", null, title)); c.append(...compact(kids)); return c; }
   function fld(label, input, ...extra) { return h("label", { class: "fld" }, label, input, ...extra); }
   function badge(text, cls = "") { return h("span", { class: "badge " + cls }, text); }
-  const STATUS = { generated: ["ok", "已生成"], failed: ["bad", "失败"], todo: ["gray", "待生成"], generating: ["warn", "生成中"], published: ["ok", "已发布"], edited: ["ok", "已剪辑"], backlog: ["gray", "待选"], suggested: ["warn", "建议"], selected: ["", "已选"], done: ["ok", "完成"], running: ["warn", "进行中"], queued: ["warn", "排队中"], cancelled: ["gray", "已取消"], skipped: ["gray", "跳过"], pending: ["warn", "等待中"] };
+  const STATUS = { generated: ["ok", "已生成"], failed: ["bad", "失败"], todo: ["gray", "待生成"], generating: ["warn", "生成中"], published: ["ok", "已发布"], edited: ["ok", "已剪辑"], backlog: ["gray", "待选"], suggested: ["warn", "建议"], selected: ["", "已选"], done: ["ok", "完成"], running: ["warn", "进行中"], queued: ["warn", "排队中"], cancelled: ["gray", "已取消"], skipped: ["gray", "跳过"], pending: ["warn", "等待中"], uncertain: ["bad", "结果不明"], download_failed: ["warn", "待重新下载"] };
   function statusBadge(s) { const m = STATUS[s] || ["gray", s || "-"]; return badge(m[1], m[0]); }
   function table(headers, rows) {
     const t = h("table", { class: "data" });

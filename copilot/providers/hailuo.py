@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .base import GenRequest, GenStatus, GenTask, Provider
+from .base import GenRequest, GenStatus, GenTask, Provider, ProviderError
 from .http import request
 
 
@@ -30,11 +30,12 @@ class HailuoProvider(Provider):
             body["ratio"] = "adaptive"
         else:
             body["ratio"] = req.aspect_ratio
-        data = request("POST", f"{self.base_url}/v2/video_generation", self._headers(), body)
+        # creates: this request makes a task that is billed, so it is never sent twice.
+        data = request("POST", f"{self.base_url}/v2/video_generation", self._headers(), body, creates=True)
         task_id = data.get("task_id")
         if not task_id:
             base = data.get("base_resp") or {}
-            raise RuntimeError(f"hailuo: no task id: {base.get('status_code')} {base.get('status_msg')}")
+            raise ProviderError(f"hailuo: no task id: {base.get('status_code')} {base.get('status_msg')}")
         return GenTask(task_id=task_id, provider=self.key, model_id=model_id, raw=data)
 
     def poll(self, task: GenTask) -> GenStatus:

@@ -29,10 +29,12 @@ class ViduProvider(Provider):
                 raise ProviderError(f"vidu: {model_id} 只支持图生视频，镜头需要 first_frame（或换用支持文生视频的模型）")
             body["aspect_ratio"] = req.aspect_ratio
             endpoint = "text2video"
-        data = request("POST", f"{self.base_url}/ent/v2/{endpoint}", self._headers(), body)
+        # creates: this request makes a task that is billed, so it is never sent twice.
+        data = request("POST", f"{self.base_url}/ent/v2/{endpoint}", self._headers(), body, creates=True)
         task_id = data.get("task_id")
         if not task_id:
-            raise RuntimeError(f"vidu: no task id in response: {data}")
+            raise ProviderError(f"vidu: no task id in response: {data}")
+        # Both endpoints are asked about at the same place, so the endpoint need not travel.
         return GenTask(task_id=task_id, provider=self.key, model_id=model_id, raw=data)
 
     def poll(self, task: GenTask) -> GenStatus:

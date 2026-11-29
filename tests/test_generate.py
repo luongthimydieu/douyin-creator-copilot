@@ -273,8 +273,8 @@ class TestProviders(unittest.TestCase):
     def test_seedance_request_and_poll_parsing(self):
         captured = {}
 
-        def fake_request(method, url, headers=None, body=None, timeout=60, retries=3):
-            captured["method"], captured["url"], captured["body"] = method, url, body
+        def fake_request(method, url, headers=None, body=None, timeout=60, retries=3, creates=False):
+            captured["method"], captured["url"], captured["body"], captured["creates"] = method, url, body, creates
             if method == "POST":
                 return {"id": "cgt-1"}
             return captured["poll_response"]
@@ -288,7 +288,8 @@ class TestProviders(unittest.TestCase):
             task = provider.submit("doubao-seedance-2-0-260128", GenRequest("p", 5, "720p", "9:16", first_frame_url="https://img"))
             self.assertEqual(task.task_id, "cgt-1")
             self.assertEqual(captured["url"], "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks")
-            self.assertEqual(captured["headers"] if "headers" in captured else None, None)
+            # Submitting creates a billed task, so the request is marked as creating and is never sent twice.
+            self.assertTrue(captured["creates"])
             body = captured["body"]
             self.assertEqual(body["model"], "doubao-seedance-2-0-260128")
             self.assertEqual(body["duration"], 5)

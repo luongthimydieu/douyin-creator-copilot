@@ -6,7 +6,7 @@ import hmac
 import json
 import time
 
-from .base import GenRequest, GenStatus, GenTask, Provider
+from .base import GenRequest, GenStatus, GenTask, Provider, ProviderError
 from .http import request
 
 
@@ -52,16 +52,18 @@ class KlingProvider(Provider):
             endpoint = "image2video"
         else:
             endpoint = "text2video"
-        data = request("POST", f"{self.base_url}/videos/{endpoint}", self._headers(), body)
+        # creates: this request makes a task that is billed, so it is never sent twice.
+        data = request("POST", f"{self.base_url}/videos/{endpoint}", self._headers(), body, creates=True)
         if data.get("code") not in (0, None):
-            raise RuntimeError(f"kling: {data.get('code')} {data.get('message')}")
+            raise ProviderError(f"kling: {data.get('code')} {data.get('message')}")
         task_id = (data.get("data") or {}).get("task_id")
         if not task_id:
-            raise RuntimeError(f"kling: no task id in response: {data}")
-        return GenTask(task_id=task_id, provider=self.key, model_id=model_id, raw={**data, "_endpoint": endpoint})
+            raise ProviderError(f"kling: no task id in response: {data}")
+        # The endpoint decides where this task is asked about later, so it travels with the task.
+        return GenTask(task_id=task_id, provider=self.key, model_id=model_id, kind=endpoint, raw=data)
 
     def poll(self, task: GenTask) -> GenStatus:
-        endpoint = task.raw.get("_endpoint", "text2video")
+        endpoint = task.kind or task.raw.get("_endpoint", "text2video")
         data = request("GET", f"{self.base_url}/videos/{endpoint}/{task.task_id}", self._headers())
         payload = data.get("data") or {}
         status = str(payload.get("task_status") or "")
@@ -70,4 +72,7 @@ class KlingProvider(Provider):
             return GenStatus("succeeded", video_url=videos[0].get("url", "") if videos else "", raw=data)
         if status == "failed":
             return GenStatus("failed", error=payload.get("task_status_msg") or "task failed", raw=data)
+        # Everything else is taken as still running, as before. Which other words the platform
+        # uses for its states is not known here (this adapter has not been run against the live
+        # API), so none is guessed; a task that never finishes is ended by the run's timeout.
         return GenStatus("running", raw=data)
